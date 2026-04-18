@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Word Processor</title>
+
+ 
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+</head>
+
+<body class="bg-light">
+
+<div class="container mt-5">
+
+    <div class="card shadow p-4">
+        <h2 class="text-center text-primary mb-4">Word Processor</h2>
+
+        <div class="mb-3">
+            <label class="form-label fw-bold">Enter Paragraph</label>
+            <textarea id="inputText" class="form-control" rows="4"></textarea>
+        </div>
+
+        <div class="text-center">
+            <button class="btn btn-primary me-2" onclick="processText()">Process</button>
+            <button class="btn btn-success" onclick="saveData()">Save</button>
+        </div>
+
+        <hr>
+
+        <h4 class="mt-3">Output:</h4>
+        <div id="output" class="border p-3 bg-white rounded"></div>
+    </div>
+
+</div>
+
+<script>
+
+// 🔹 Global variable
+let processedData = {};
+
+function processText() {
+
+    let text = document.getElementById("inputText").value;
+    let words = text.trim().split(/\s+/);
+
+    let output = "<ol class='list-group list-group-numbered'>";
+    let count = 0;
+
+    words.forEach((word) => {
+        output += "<li class='list-group-item'>" + word + "</li>";
+        count++;
+        if (count % 3 === 0) {
+            output += "<hr>";
+        }
+    });
+
+    output += "</ol>";
+
+    let totalWords = words.length;
+
+    let longest = words[0] || "";
+    let shortest = words[0] || "";
+
+    words.forEach(word => {
+        if (word.length > longest.length) longest = word;
+        if (word.length < shortest.length) shortest = word;
+    });
+
+    let freq = {};
+    let maxWord = "";
+    let maxCount = 0;
+
+    words.forEach(word => {
+        word = word.toLowerCase();
+        freq[word] = (freq[word] || 0) + 1;
+
+        if (freq[word] > maxCount) {
+            maxCount = freq[word];
+            maxWord = word;
+        }
+    });
+
+    let now = new Date();
+    let date = now.getDate() + "/" + (now.getMonth() + 1) + "/" + now.getFullYear();
+
+    let hours = now.getHours();
+    let minutes = now.getMinutes();
+    let ampm = hours >= 12 ? "PM" : "AM";
+    hours = hours % 12 || 12;
+
+    let time = hours + ":" + minutes + " " + ampm;
+    let formattedDateTime = date + " " + time;
+
+    processedData = {
+        inputText: text,
+        totalWords: totalWords,
+        longestWord: longest,
+        shortestWord: shortest,
+        mostRepeatedWord: maxWord,
+        repeatCount: maxCount,
+        dateTime: formattedDateTime
+    };
+
+    output += `
+        <div class="mt-3">
+            <p><b>Total Words:</b> ${totalWords}</p>
+            <p><b>Longest Word:</b> ${longest}</p>
+            <p><b>Shortest Word:</b> ${shortest}</p>
+            <p><b>Most Repeated Word:</b> ${maxWord} (${maxCount} times)</p>
+            <p><b>Date & Time:</b> ${formattedDateTime}</p>
+        </div>
+    `;
+
+    document.getElementById("output").innerHTML = output;
+}
+
+function saveData() {
+
+    if (!processedData.inputText) {
+        alert("Please process text first!");
+        return;
+    }
+
+    fetch("http://localhost:3000/api/save", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(processedData)
+    })
+    .then(res => res.text())
+    .then(data => {
+        alert("Data saved successfully!");
+    })
+    .catch(err => {
+        console.error(err);
+        alert("Error saving data!");
+    });
+}
+
+</script>
+
+</body>
+</html>
